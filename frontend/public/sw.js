@@ -3,7 +3,7 @@
    - Páginas: primero la red; sin conexión, la última versión guardada de la app.
    - Archivos de /assets (con hash en el nombre) e íconos: se guardan la primera vez. */
 
-const CACHE = "kollecta-v1";
+const CACHE = "kollecta-v2";
 const APP = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
@@ -56,3 +56,48 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+/* ------------------------- Notificaciones push -------------------------
+   El servidor manda { titulo, cuerpo, enlace, etiqueta }.
+   Si KollectA está abierta y a la vista, no se muestra nada (la app ya lo
+   avisa con su campanita y el contador de mensajes). */
+self.addEventListener("push", (event) => {
+  let datos = {};
+  try {
+    datos = event.data ? event.data.json() : {};
+  } catch {
+    datos = { cuerpo: event.data ? event.data.text() : "" };
+  }
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ventanas) => {
+      const aLaVista = ventanas.some((v) => v.visibilityState === "visible" && v.focused);
+      if (aLaVista && datos.etiqueta !== "prueba") return undefined;
+      return self.registration.showNotification(datos.titulo || "KollectA", {
+        body: datos.cuerpo || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        tag: datos.etiqueta || undefined,
+        renotify: Boolean(datos.etiqueta),
+        data: { enlace: datos.enlace || "/" },
+      });
+    })
+  );
+});
+
+// Tocar la notificación: abre (o enfoca) KollectA en la pantalla del aviso.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const destino = new URL(event.notification.data?.enlace || "/", self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ventanas) => {
+      const abierta = ventanas.find((v) => new URL(v.url).origin === self.location.origin);
+      if (abierta) {
+        return abierta.focus().then((v) => (v && "navigate" in v ? v.navigate(destino) : undefined)).catch(() => self.clients.openWindow(destino));
+      }
+      return self.clients.openWindow(destino);
+    })
+  );
+});
+

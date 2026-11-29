@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiRequest, SESSION_EXPIRED_EVENT, TOKEN_KEY, USER_KEY } from "../api/client";
+import { olvidarDispositivo, resincronizarPush } from "../utils/push";
 
 const AuthContext = createContext(null);
 
@@ -48,12 +49,20 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     // Borra la cookie de imágenes; si el token ya expiró, la cookie expira sola.
+    olvidarDispositivo(); // deja de mandar push de esta cuenta a este dispositivo
     if (localStorage.getItem(TOKEN_KEY)) apiRequest("/auth/logout", { method: "POST" }).catch(() => {});
     marcarMedios(false);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setUser(null);
   }, []);
+
+  // Al entrar (o abrir la app con sesión): si este dispositivo ya tenía push,
+  // se registra en esta cuenta.
+  const usuarioId = user?._id || user?.id;
+  useEffect(() => {
+    if (usuarioId) resincronizarPush();
+  }, [usuarioId]);
 
   // Si el backend rechaza el token, se cierra la sesión
   useEffect(() => {

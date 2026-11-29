@@ -1,3 +1,4 @@
+const { pushDeNotificacion } = require("../services/push");
 const mongoose = require("mongoose");
 const Notificacion = require("../models/Notificacion");
 const logger = require("../config/logger");
@@ -187,6 +188,9 @@ async function crearNotificacion({
     });
 
     await notificacion.populate("emisor", "username nombre fotoPerfil");
+
+    // Push al teléfono / compu (no se espera: nunca frena la petición).
+    pushDeNotificacion(notificacion);
 
     if (io) {
         const noLeidas = await Notificacion.countDocuments({

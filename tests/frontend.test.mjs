@@ -13,6 +13,7 @@ import { ESTAMPITAS as ESTAMPITAS_FRONT, SERIES as SERIES_FRONT, RAREZAS as RARE
 import { JUEGOS as JUEGOS_FRONT, formatearPuntaje } from "../frontend/src/utils/juegos.js";
 import * as historiasFront from "../frontend/src/utils/historias.js";
 import * as galeriaFront from "../frontend/src/utils/galeria.js";
+import * as pushFront from "../frontend/src/utils/push.js";
 
 describe("Frontend: utilidades de formato", () => {
     it("formatMoney usa formato de México", () => {
@@ -258,6 +259,17 @@ describe("Frontend: estampitas y minijuegos", () => {
         assert.equal(galeriaFront.velocidadRecorrido("rapida").ms, 3500);
         assert.equal(galeriaFront.temaGaleria("no-existe").id, "museo");
         assert.equal(galeriaFront.hexCss(0x0a0b0c), "#0a0b0c");
+    });
+
+    it("push: mismas categorías que el backend y claves VAPID bien convertidas", async () => {
+        const back = await requerir("../models/push.js");
+        assert.deepEqual(pushFront.CATEGORIAS_PUSH.map((c) => c.id), back.CATEGORIAS_PUSH);
+        // Cada tipo de notificación cae en una categoría que existe.
+        for (const categoria of Object.values(back.CATEGORIA_POR_TIPO)) assert.ok(back.CATEGORIAS_PUSH.includes(categoria));
+        assert.deepEqual([...pushFront.base64UrlABytes("AQID_-8")], [1, 2, 3, 255, 239]);
+        assert.equal(pushFront.esIphone("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)", "iPhone", 5), true);
+        assert.equal(pushFront.esIphone("Mozilla/5.0 (Macintosh)", "MacIntel", 5), true); // iPad que se presenta como Mac
+        assert.equal(pushFront.esIphone("Mozilla/5.0 (Linux; Android 15)", "Linux armv8l", 5), false);
     });
 
     it("galería 3D: las piezas quedan dentro de la sala, sin encimarse", () => {

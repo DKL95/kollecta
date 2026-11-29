@@ -88,6 +88,32 @@ crear("usuarios", {
         "recorridoAlEntrar": {"bsonType":["bool","null"]}
       }
     },
+    "suscripcionesPush": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": ["object","null"],
+        "properties": {
+          "endpoint": {"bsonType":"string","maxLength":1000},
+          "keys": {
+            "bsonType": ["object","null"],
+            "properties": {"p256dh":{"bsonType":"string","maxLength":200},"auth":{"bsonType":"string","maxLength":100}}
+          },
+          "dispositivo": {"bsonType":["string","null"],"maxLength":120},
+          "creadaEn": {"bsonType":["date","null"]}
+        },
+        "required": ["endpoint"]
+      }
+    },
+    "preferenciasPush": {
+      "bsonType": ["object","null"],
+      "properties": {
+        "mensajes": {"bsonType":["bool","null"]},
+        "interacciones": {"bsonType":["bool","null"]},
+        "social": {"bsonType":["bool","null"]},
+        "ordenes": {"bsonType":["bool","null"]},
+        "avisos": {"bsonType":["bool","null"]}
+      }
+    },
     "avatar": {
       "bsonType": ["object","null"],
       "properties": {

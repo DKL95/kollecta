@@ -7,6 +7,7 @@ const logger = require("../config/logger");
 const { normalizarGif, ErrorGif } = require("../services/gifs");
 const { construirSticker, ErrorAvatar } = require("../services/avatar");
 const { registrarEvento } = require("../services/tareas");
+const { enviarPush } = require("../services/push");
 
 // Datos que se muestran de un mensaje y del mensaje al que responde (la cita).
 const POBLAR_MENSAJE = [
@@ -509,6 +510,22 @@ async function enviarMensaje(req, res) {
                     );
                 }
             }
+        }
+
+        // Push a los demás participantes. La etiqueta por chat hace que el
+        // teléfono reemplace el aviso anterior de ese chat en vez de apilarlos.
+        const autor = mensaje.remitente?.nombre || mensaje.remitente?.username || "Alguien";
+        const contenido = texto || (sticker ? "Te envió un sticker" : gif ? "Te envió un GIF" : "Nuevo mensaje");
+        const esGrupal = conversacion.tipo === "grupo";
+        for (const participanteId of conversacion.participantes) {
+            if (String(participanteId) === String(usuarioId)) continue;
+            enviarPush(participanteId, {
+                titulo: esGrupal ? conversacion.nombre || "Grupo" : autor,
+                cuerpo: esGrupal ? `${autor}: ${contenido}` : contenido,
+                enlace: `/mensajes?c=${conversacionId}`,
+                etiqueta: `chat-${conversacionId}`,
+                categoria: "mensajes"
+            });
         }
 
         await registrarEvento(usuarioId, "mensaje");

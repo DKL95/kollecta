@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { apiRequest } from "../api/client";
 import { UserAvatar } from "../components/Avatar";
 import Icon from "../components/Icon";
 import RoleBadge from "../components/RoleBadge";
@@ -6,6 +8,161 @@ import { useAuth } from "../context/AuthContext";
 import useInstalarApp from "../hooks/useInstalarApp";
 import { esModerador } from "../utils/roles";
 import { useSonidoActivo } from "../utils/sonido";
+import { CATEGORIAS_PUSH, activarPush, desactivarPush, permisoPush, soportePush, suscripcionActual } from "../utils/push";
+
+function Interruptor({ encendido }) {
+  return (
+    <span className={`settings-switch ${encendido ? "on" : ""}`} aria-hidden="true">
+      <span />
+    </span>
+  );
+}
+
+function FilaFija({ icono, titulo, detalle }) {
+  return (
+    <div className="settings-row static">
+      <span className="settings-ic">
+        <Icon name={icono} size={18} />
+      </span>
+      <span className="settings-text">
+        <span className="settings-title">{titulo}</span>
+        {detalle && <span className="settings-detail">{detalle}</span>}
+      </span>
+    </div>
+  );
+}
+
+// Notificaciones push en este teléfono/compu: activar, elegir qué avisos y mandar una prueba.
+function NotificacionesPush() {
+  const soporte = soportePush();
+  const [estado, setEstado] = useState(null); // respuesta de GET /push
+  const [aqui, setAqui] = useState(false); // ¿este dispositivo ya está suscrito?
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+
+  useEffect(() => {
+    let cancelado = false;
+    Promise.all([apiRequest("/push"), suscripcionActual().catch(() => null)])
+      .then(([datos, suscripcion]) => {
+        if (cancelado) return;
+        setEstado(datos);
+        setAqui(Boolean(suscripcion) && permisoPush() === "granted");
+      })
+      .catch(() => !cancelado && setEstado({ activo: false }));
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  async function alternar() {
+    setOcupado(true);
+    setAviso("");
+    try {
+      if (aqui) {
+        await desactivarPush();
+        setAqui(false);
+      } else {
+        await activarPush(estado?.clavePublica);
+        setAqui(true);
+        setAviso("¡Listo! Te avisaremos aunque KollectA esté cerrada.");
+      }
+    } catch (err) {
+      setAviso(err.message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function cambiarCategoria(id) {
+    const anterior = estado.preferencias;
+    const nuevas = { ...anterior, [id]: !anterior[id] };
+    setEstado((e) => ({ ...e, preferencias: nuevas }));
+    try {
+      const datos = await apiRequest("/push/preferencias", { method: "PUT", body: { [id]: nuevas[id] } });
+      setEstado((e) => ({ ...e, preferencias: datos.preferencias }));
+    } catch (err) {
+      setEstado((e) => ({ ...e, preferencias: anterior }));
+      setAviso(err.message);
+    }
+  }
+
+  async function probar() {
+    setAviso("");
+    try {
+      await apiRequest("/push/prueba", { method: "POST" });
+      setAviso("Te mandamos una notificación de prueba.");
+    } catch (err) {
+      setAviso(err.message);
+    }
+  }
+
+  let contenido;
+  if (!estado) {
+    contenido = <FilaFija icono="bell" titulo="Notificaciones en este dispositivo" detalle="Cargando…" />;
+  } else if (!estado.activo) {
+    contenido = <FilaFija icono="bell" titulo="Notificaciones en este dispositivo" detalle="Todavía no están activadas en el servidor." />;
+  } else if (soporte === "iphone-instalar") {
+    contenido = (
+      <FilaFija
+        icono="bell"
+        titulo="Notificaciones en el iPhone"
+        detalle="Primero agrega KollectA a tu pantalla de inicio (Safari → Compartir → Agregar a inicio), ábrela desde ahí y vuelve a esta pantalla."
+      />
+    );
+  } else if (soporte === "no") {
+    contenido = (
+      <FilaFija
+        icono="bell"
+        titulo="Notificaciones en este dispositivo"
+        detalle="Este navegador no puede recibir notificaciones push. En Android ábrela en Chrome; en iPhone, agrégala a tu pantalla de inicio."
+      />
+    );
+  } else {
+    contenido = (
+      <>
+        <Opcion
+          icono="bell"
+          titulo="Notificaciones en este dispositivo"
+          detalle={
+            permisoPush() === "denied"
+              ? "Bloqueadas en el navegador: actívalas en sus ajustes"
+              : aqui
+                ? "Te llegan aunque KollectA esté cerrada"
+                : "Recibe mensajes, likes y órdenes al instante"
+          }
+          onClick={ocupado ? undefined : alternar}
+          presionado={aqui}
+          derecha={<Interruptor encendido={aqui} />}
+        />
+        {aqui &&
+          CATEGORIAS_PUSH.map((c) => (
+            <Opcion
+              key={c.id}
+              icono={c.id === "mensajes" ? "chat" : c.id === "interacciones" ? "heart" : c.id === "social" ? "users" : c.id === "ordenes" ? "package" : "shield"}
+              titulo={c.nombre}
+              detalle={c.detalle}
+              onClick={() => cambiarCategoria(c.id)}
+              presionado={estado.preferencias?.[c.id] !== false}
+              derecha={<Interruptor encendido={estado.preferencias?.[c.id] !== false} />}
+            />
+          ))}
+        {aqui && <Opcion icono="send" titulo="Enviar notificación de prueba" onClick={probar} />}
+      </>
+    );
+  }
+
+  return (
+    <section className="settings-section" aria-labelledby="ajustes-push">
+      <h3 id="ajustes-push">Notificaciones</h3>
+      {contenido}
+      {aviso && (
+        <p className="settings-aviso" role="status">
+          {aviso}
+        </p>
+      )}
+    </section>
+  );
+}
 
 // Fila de la lista de ajustes: puede ser un enlace o un botón.
 function Opcion({ icono, titulo, detalle, to, state, onClick, derecha, presionado, peligro = false }) {
@@ -70,6 +227,8 @@ export default function SettingsPage() {
         <Opcion icono="bell" titulo="Notificaciones" to="/notificaciones" />
       </section>
 
+      <NotificacionesPush />
+
       <section className="settings-section" aria-labelledby="ajustes-preferencias">
         <h3 id="ajustes-preferencias">Preferencias</h3>
         <Opcion
@@ -78,11 +237,7 @@ export default function SettingsPage() {
           detalle="Un sonido corto al pasar el cursor por tus piezas"
           onClick={alternarSonido}
           presionado={sonidoActivo}
-          derecha={
-            <span className={`settings-switch ${sonidoActivo ? "on" : ""}`} aria-hidden="true">
-              <span />
-            </span>
-          }
+          derecha={<Interruptor encendido={sonidoActivo} />}
         />
         {puedeInstalar && (
           <Opcion icono="download" titulo="Instalar app" detalle="Agrega KollectA a tu pantalla de inicio" onClick={instalar} />
