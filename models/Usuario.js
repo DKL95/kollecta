@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const { avatarSchema, stickerPropioSchema } = require("./avatar");
 const { IDS_ESTAMPITAS } = require("./estampitas");
 const { galeriaSchema, vistaGaleriaSchema } = require("./galeria");
+const { suscripcionPushSchema, preferenciasPushSchema } = require("./push");
 
 // Opciones del banner del perfil (deben coincidir con frontend/src/utils/banner.js).
 const BANNER_COLORES = ["kollecta", "atardecer", "oceano", "menta", "noche", "dorado", "cereza"];
@@ -79,6 +80,19 @@ const usuarioSchema = new mongoose.Schema(
         // Cómo prefiere VER las galerías (3D o lista, recorrido, su estilo favorito). Ver models/galeria.js
         vistaGaleria: {
             type: vistaGaleriaSchema,
+            default: () => ({})
+        },
+
+        // Notificaciones push: un registro por dispositivo (nunca se manda en las respuestas).
+        suscripcionesPush: {
+            type: [suscripcionPushSchema],
+            default: [],
+            select: false
+        },
+
+        // Qué tipos de push quiere recibir. Ver models/push.js
+        preferenciasPush: {
+            type: preferenciasPushSchema,
             default: () => ({})
         },
 

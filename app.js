@@ -24,6 +24,7 @@ const estampitaRoutes = require("./routes/estampitaRoutes");
 const juegoRoutes = require("./routes/juegoRoutes");
 const historiaRoutes = require("./routes/historiaRoutes");
 const klipRoutes = require("./routes/klipRoutes");
+const pushRoutes = require("./routes/pushRoutes");
 const logger = require("./config/logger");
 const { requiereAuthMedios } = require("./middleware/auth");
 
@@ -61,6 +62,7 @@ app.use("/api/estampitas", estampitaRoutes);
 app.use("/api/juegos", juegoRoutes);
 app.use("/api/historias", historiaRoutes);
 app.use("/api/klips", klipRoutes);
+app.use("/api/push", pushRoutes);
 
 
 app.use("/api", (req, res) => {

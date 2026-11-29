@@ -157,6 +157,20 @@ module.exports = [
         ]
     },
     {
+        grupo: "Notificaciones push",
+        base: "/api/push",
+        archivo: "pushRoutes.js",
+        endpoints: [
+            E("GET", "/", "token", "¿Está activo el push en el servidor?, clave pública VAPID, mis preferencias y cuántos dispositivos tengo.", "—",
+                "{ activo, clavePublica, preferencias: { mensajes, interacciones, social, ordenes, avisos }, dispositivos }"),
+            E("POST", "/suscripciones", "token", "Registra este dispositivo para recibir push (máx. 10; se olvida el más viejo).",
+                "{ suscripcion: { endpoint (https), keys: { p256dh, auth } }, dispositivo? }", "201 { mensaje, dispositivos } · 400 · 503 sin claves"),
+            E("DELETE", "/suscripciones", "token", "Da de baja este dispositivo.", "{ endpoint }", "{ mensaje }"),
+            E("PUT", "/preferencias", "token", "Qué tipos de push quiero recibir.", "{ mensajes?, interacciones?, social?, ordenes?, avisos? } (booleanos)", "{ mensaje, preferencias } · 400"),
+            E("POST", "/prueba", "token", "Me manda un push de prueba a todos mis dispositivos.", "—", "{ mensaje, enviados } · 404 sin dispositivos · 503")
+        ]
+    },
+    {
         grupo: "Marketplace (productos)",
         base: "/api/productos",
         archivo: "productoRoutes.js",
