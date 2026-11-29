@@ -8,17 +8,21 @@ import { distribuirPiezas, hexCss, luzGaleria, marcoGaleria, temaGaleria } from 
  * - Tocar un cuadro: la cámara va hacia él y se avisa con onSeleccion(indice).
  * - ref.irA(indice) recorre la sala desde los botones de la página (-1 = pedestal, null = entrada).
  * - ref.mover(direccion) para los botones del celular (1 adelante, -1 atrás).
+ * - onInteraccion() avisa cuando la persona mueve la cámara ella misma
+ *   (la página lo usa para pausar el recorrido automático).
  * Si el navegador no tiene WebGL se llama onError y la página muestra la lista.
  */
 const ALTURA_OJOS = 1.6;
 const ALTURA_CUADRO = 1.75;
 const DISTANCIA_CUADRO = 2.6;
 
-const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, config, onSeleccion, onError }, ref) {
+const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, config, onSeleccion, onError, onInteraccion }, ref) {
   const contenedor = useRef(null);
   const api = useRef({});
   const alSeleccionar = useRef(onSeleccion);
   alSeleccionar.current = onSeleccion;
+  const alInteractuar = useRef(onInteraccion);
+  alInteractuar.current = onInteraccion;
 
   useImperativeHandle(ref, () => ({
     irA: (i) => api.current.irA?.(i),
@@ -369,6 +373,7 @@ const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, con
     const empuje = { valor: 0 };
     function mover(direccion) {
       empuje.valor = direccion;
+      if (direccion) alInteractuar.current?.();
     }
     api.current = { irA, mover };
 
@@ -385,7 +390,10 @@ const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, con
       const dy = e.clientY - arrastre.y;
       arrastre.x = e.clientX;
       arrastre.y = e.clientY;
-      if (Math.hypot(e.clientX - arrastre.inicioX, e.clientY - arrastre.inicioY) > 6) arrastre.movido = true;
+      if (!arrastre.movido && Math.hypot(e.clientX - arrastre.inicioX, e.clientY - arrastre.inicioY) > 6) {
+        arrastre.movido = true;
+        alInteractuar.current?.();
+      }
       if (!arrastre.movido) return;
       destino = null;
       yaw += dx * 0.005;
@@ -402,6 +410,7 @@ const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, con
       const golpe = raycaster.intersectObjects(clicables, false)[0];
       if (golpe && golpe.distance < 14) {
         const indice = golpe.object.userData.indice;
+        alInteractuar.current?.();
         irA(indice);
         alSeleccionar.current?.(indice);
       }
@@ -409,6 +418,7 @@ const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, con
     function alRueda(e) {
       e.preventDefault();
       destino = null;
+      alInteractuar.current?.();
       const paso = Math.max(-1.2, Math.min(1.2, -e.deltaY * 0.004));
       camara.position.x -= Math.sin(yaw) * paso;
       camara.position.z -= Math.cos(yaw) * paso;
@@ -421,6 +431,7 @@ const GaleriaEscena = forwardRef(function GaleriaEscena({ piezas, destacada, con
       e.preventDefault();
       if (abajo) {
         destino = null;
+        if (!teclas.size) alInteractuar.current?.();
         teclas.add(k);
       } else teclas.delete(k);
     }

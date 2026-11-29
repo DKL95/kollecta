@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar, { UserAvatar } from "../components/Avatar";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../api/client";
@@ -11,7 +11,7 @@ import GifPicker from "../components/GifPicker";
 import GifView from "../components/GifView";
 import StickerPicker from "../components/StickerPicker";
 import StickerView from "../components/StickerView";
-import { etiquetaDia, fechaCortaChat, fechaHoraCompleta, horaCorta, mismoDia } from "../utils/format";
+import { agruparPorDia, etiquetaDia, fechaCortaChat, fechaHoraCompleta, horaCorta } from "../utils/format";
 
 function esGrupo(conversacion) {
   return conversacion?.tipo === "grupo";
@@ -1052,9 +1052,15 @@ export default function MessagesPage() {
                   No hay mensajes todavía. ¡Escribe el primero!
                 </p>
               ) : (
-                messages.map((message, indice) => {
-                  const anterior = messages[indice - 1];
-                  const nuevoDia = !anterior || !mismoDia(anterior.createdAt, message.createdAt);
+                // Cada día va en su propio bloque: así el separador "pegajoso"
+                // solo se queda arriba mientras se ven mensajes de ese día y
+                // el siguiente lo empuja, en vez de encimarse los dos.
+                agruparPorDia(messages).map((dia) => (
+                  <section className="chat-day" key={dia.clave}>
+                    <div className="chat-day-separator" role="separator">
+                      <span>{etiquetaDia(dia.mensajes[0].createdAt)}</span>
+                    </div>
+                    {dia.mensajes.map((message) => {
                   const miId = user?._id || user?.id;
 
                   const remitenteId =
@@ -1064,13 +1070,8 @@ export default function MessagesPage() {
                     String(remitenteId) === String(miId);
 
                   return (
-                    <Fragment key={message._id}>
-                    {nuevoDia && (
-                      <div className="chat-day-separator" role="separator">
-                        <span>{etiquetaDia(message.createdAt)}</span>
-                      </div>
-                    )}
                     <div
+                      key={message._id}
                       id={`message-${message._id}`}
                       className={`msg-row ${esMio ? "mine" : ""}`}
                     >
@@ -1150,11 +1151,12 @@ export default function MessagesPage() {
                             )}
                           </span>
                         )}
-                    </div>  
                     </div>
-                    </Fragment>
+                    </div>
                   );
-                })
+                    })}
+                  </section>
+                ))
               )}
             </div>
 

@@ -72,6 +72,22 @@ crear("usuarios", {
         "destacada": {"bsonType":["objectId","null"]}
       }
     },
+    "vistaGaleria": {
+      "bsonType": ["object","null"],
+      "properties": {
+        "decoracion": {"bsonType":["string","null"],"enum":["dueno","mia",null]},
+        "tema": {
+          "bsonType": ["string","null"],
+          "enum": ["museo","neon","concierto","pastel","estrellas","madera",null]
+        },
+        "marco": {"bsonType":["string","null"],"enum":["dorado","negro","neon","madera","ninguno",null]},
+        "luz": {"bsonType":["string","null"],"enum":["calida","fria","escenario",null]},
+        "particulas": {"bsonType":["string","null"],"enum":["ninguna","estrellas","corazones","confeti",null]},
+        "modo": {"bsonType":["string","null"],"enum":["3d","lista",null]},
+        "velocidad": {"bsonType":["string","null"],"enum":["lenta","normal","rapida",null]},
+        "recorridoAlEntrar": {"bsonType":["bool","null"]}
+      }
+    },
     "avatar": {
       "bsonType": ["object","null"],
       "properties": {

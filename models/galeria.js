@@ -22,6 +22,38 @@ const galeriaSchema = new mongoose.Schema(
     { _id: false }
 );
 
+// Cómo le gusta a cada persona VER las galerías (la suya y las de otros).
+// decoracion "mia" = las galerías de otros se ven con el estilo de abajo en vez del de su dueño.
+const DECORACIONES_VISTA = ["dueno", "mia"];
+const MODOS_VISTA = ["3d", "lista"];
+const VELOCIDADES_RECORRIDO = ["lenta", "normal", "rapida"];
+
+const vistaGaleriaSchema = new mongoose.Schema(
+    {
+        decoracion: { type: String, enum: DECORACIONES_VISTA, default: "dueno" },
+        tema: { type: String, enum: TEMAS_GALERIA, default: "museo" },
+        marco: { type: String, enum: MARCOS_GALERIA, default: "dorado" },
+        luz: { type: String, enum: LUCES_GALERIA, default: "calida" },
+        particulas: { type: String, enum: PARTICULAS_GALERIA, default: "ninguna" },
+        modo: { type: String, enum: MODOS_VISTA, default: "3d" },
+        velocidad: { type: String, enum: VELOCIDADES_RECORRIDO, default: "normal" },
+        // Empezar el recorrido automático en cuanto se abre una galería
+        recorridoAlEntrar: { type: Boolean, default: false }
+    },
+    { _id: false }
+);
+
+const VISTA_POR_OMISION = {
+    decoracion: "dueno",
+    tema: "museo",
+    marco: "dorado",
+    luz: "calida",
+    particulas: "ninguna",
+    modo: "3d",
+    velocidad: "normal",
+    recorridoAlEntrar: false
+};
+
 const GALERIA_POR_OMISION = {
     tema: "museo",
     marco: "dorado",
@@ -33,6 +65,11 @@ const GALERIA_POR_OMISION = {
 
 module.exports = {
     galeriaSchema,
+    vistaGaleriaSchema,
+    DECORACIONES_VISTA,
+    MODOS_VISTA,
+    VELOCIDADES_RECORRIDO,
+    VISTA_POR_OMISION,
     TEMAS_GALERIA,
     MARCOS_GALERIA,
     LUCES_GALERIA,

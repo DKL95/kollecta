@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const { avatarSchema, stickerPropioSchema } = require("./avatar");
 const { IDS_ESTAMPITAS } = require("./estampitas");
-const { galeriaSchema } = require("./galeria");
+const { galeriaSchema, vistaGaleriaSchema } = require("./galeria");
 
 // Opciones del banner del perfil (deben coincidir con frontend/src/utils/banner.js).
 const BANNER_COLORES = ["kollecta", "atardecer", "oceano", "menta", "noche", "dorado", "cereza"];
@@ -73,6 +73,12 @@ const usuarioSchema = new mongoose.Schema(
         // Cómo se ve la galería 3D de su colección (tema, marcos, luz...). Ver models/galeria.js
         galeria: {
             type: galeriaSchema,
+            default: () => ({})
+        },
+
+        // Cómo prefiere VER las galerías (3D o lista, recorrido, su estilo favorito). Ver models/galeria.js
+        vistaGaleria: {
+            type: vistaGaleriaSchema,
             default: () => ({})
         },
 

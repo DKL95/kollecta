@@ -250,6 +250,12 @@ describe("Frontend: estampitas y minijuegos", () => {
         assert.deepEqual(galeriaFront.LUCES_GALERIA.map((l) => l.id), back.LUCES_GALERIA);
         assert.deepEqual(galeriaFront.PARTICULAS_GALERIA.map((p) => p.id), back.PARTICULAS_GALERIA);
         assert.equal(galeriaFront.MAX_TITULO_GALERIA, back.MAX_TITULO_GALERIA);
+        assert.deepEqual(galeriaFront.DECORACIONES_VISTA.map((d) => d.id), back.DECORACIONES_VISTA);
+        assert.deepEqual(galeriaFront.MODOS_VISTA.map((m) => m.id), back.MODOS_VISTA);
+        assert.deepEqual(galeriaFront.VELOCIDADES_RECORRIDO.map((v) => v.id), back.VELOCIDADES_RECORRIDO);
+        assert.deepEqual(galeriaFront.VISTA_POR_OMISION, back.VISTA_POR_OMISION);
+        assert.equal(galeriaFront.velocidadRecorrido("no-existe").id, "normal");
+        assert.equal(galeriaFront.velocidadRecorrido("rapida").ms, 3500);
         assert.equal(galeriaFront.temaGaleria("no-existe").id, "museo");
         assert.equal(galeriaFront.hexCss(0x0a0b0c), "#0a0b0c");
     });
