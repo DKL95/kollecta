@@ -111,4 +111,40 @@ describe("Galería 3D de la colección", () => {
         const logro = tareas.find((t) => t.id === "l_galeria");
         assert.equal(logro.progreso, logro.meta);
     });
+
+    it("la vista favorita es de quien mira, no del dueño, y se guarda", async () => {
+        const antes = (await api("GET", "/api/coleccion/galeria/ana.galeria", { token: beto.token })).body;
+        assert.deepEqual(antes.vista, {
+            decoracion: "dueno", tema: "museo", marco: "dorado", luz: "calida", particulas: "ninguna",
+            modo: "3d", velocidad: "normal", recorridoAlEntrar: false
+        });
+
+        const res = await api("PUT", "/api/coleccion/galeria/vista", {
+            token: beto.token,
+            json: { decoracion: "mia", tema: "estrellas", particulas: "confeti", velocidad: "rapida", recorridoAlEntrar: true }
+        });
+        assert.equal(res.status, 200);
+        assert.equal(res.body.vista.tema, "estrellas");
+        assert.equal(res.body.vista.marco, "dorado"); // lo que no se manda se queda igual
+
+        // Beto ve la galería de Ana con su vista; la decoración de Ana no cambia.
+        const despues = (await api("GET", "/api/coleccion/galeria/ana.galeria", { token: beto.token })).body;
+        assert.equal(despues.vista.decoracion, "mia");
+        assert.equal(despues.vista.velocidad, "rapida");
+        assert.equal(despues.vista.recorridoAlEntrar, true);
+        assert.notEqual(despues.galeria.tema, "estrellas");
+
+        // Ana sigue con su propia vista (por omisión).
+        const deAna = (await api("GET", "/api/coleccion/galeria/ana.galeria", { token: ana.token })).body;
+        assert.equal(deAna.vista.decoracion, "dueno");
+        assert.equal(deAna.vista.modo, "3d");
+    });
+
+    it("rechaza opciones inválidas en la vista", async () => {
+        for (const json of [{ modo: "vr" }, { velocidad: "turbo" }, { decoracion: "otra" }, { tema: "playa" }, { recorridoAlEntrar: "si" }]) {
+            const res = await api("PUT", "/api/coleccion/galeria/vista", { token: beto.token, json });
+            assert.equal(res.status, 400, JSON.stringify(json));
+        }
+        assert.equal((await api("PUT", "/api/coleccion/galeria/vista", { json: { modo: "lista" } })).status, 401);
+    });
 });

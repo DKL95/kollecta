@@ -48,6 +48,22 @@ export function mismoDia(a, b) {
   return inicioDelDia(fechaA).getTime() === inicioDelDia(fechaB).getTime();
 }
 
+// Agrupa los mensajes (ya ordenados) en bloques de un mismo día.
+export function agruparPorDia(mensajes) {
+  const dias = [];
+  for (const mensaje of mensajes) {
+    const ultimo = dias[dias.length - 1];
+    if (ultimo && mismoDia(ultimo.mensajes[0].createdAt, mensaje.createdAt)) {
+      ultimo.mensajes.push(mensaje);
+    } else {
+      const fecha = aFecha(mensaje.createdAt);
+      const clave = fecha ? inicioDelDia(fecha).toISOString() : `sin-fecha-${dias.length}`;
+      dias.push({ clave: `${clave}-${dias.length}`, mensajes: [mensaje] });
+    }
+  }
+  return dias;
+}
+
 export function horaCorta(valor) {
   const fecha = aFecha(valor);
   if (!fecha) return "";

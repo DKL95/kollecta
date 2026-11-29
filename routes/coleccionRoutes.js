@@ -12,7 +12,7 @@ const {
     actualizarArticulo,
     eliminarArticulo
 } = require("../controllers/coleccionController");
-const { obtenerGaleria, actualizarGaleria } = require("../controllers/galeriaController");
+const { obtenerGaleria, actualizarGaleria, actualizarVista } = require("../controllers/galeriaController");
 
 const router = express.Router();
 const subirImagenes = upload.fields([{ name: "imagenes", maxCount: 10 }]);
@@ -24,6 +24,7 @@ router.get("/", listarMiColeccion);
 
 // Galería 3D: ver la de cualquier persona y decorar la mía.
 router.get("/galeria/:username", obtenerGaleria);
+router.put("/galeria/vista", registrarOperacion("guardar vista de galería"), actualizarVista);
 router.put("/galeria", registrarOperacion("decorar galería"), actualizarGaleria);
 
 // Consultar la colección de otro usuario mediante su ID.

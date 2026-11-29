@@ -35,10 +35,37 @@ export const PARTICULAS_GALERIA = [
 
 export const MAX_TITULO_GALERIA = 40;
 
+// Cómo le gusta a cada quien VER las galerías (models/galeria.js → vistaGaleria).
+export const DECORACIONES_VISTA = [
+  { id: "dueno", nombre: "Como la decoró su dueño" },
+  { id: "mia", nombre: "Con mi estilo favorito" },
+];
+export const MODOS_VISTA = [
+  { id: "3d", nombre: "En 3D" },
+  { id: "lista", nombre: "Como lista" },
+];
+// ms que se queda en cada pieza durante el recorrido automático
+export const VELOCIDADES_RECORRIDO = [
+  { id: "lenta", nombre: "Lenta", ms: 9000 },
+  { id: "normal", nombre: "Normal", ms: 6000 },
+  { id: "rapida", nombre: "Rápida", ms: 3500 },
+];
+export const VISTA_POR_OMISION = {
+  decoracion: "dueno",
+  tema: "museo",
+  marco: "dorado",
+  luz: "calida",
+  particulas: "ninguna",
+  modo: "3d",
+  velocidad: "normal",
+  recorridoAlEntrar: false,
+};
+
 const buscar = (lista, id) => lista.find((o) => o.id === id) || lista[0];
 export const temaGaleria = (id) => buscar(TEMAS_GALERIA, id);
 export const marcoGaleria = (id) => buscar(MARCOS_GALERIA, id);
 export const luzGaleria = (id) => buscar(LUCES_GALERIA, id);
+export const velocidadRecorrido = (id) => VELOCIDADES_RECORRIDO.find((v) => v.id === id) || VELOCIDADES_RECORRIDO[1];
 
 export function hexCss(numero) {
   return `#${numero.toString(16).padStart(6, "0")}`;
