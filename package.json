@@ -12,6 +12,7 @@
     "documento": "node scripts/documento/generarDocumento.js",
     "sembrar-demo": "node scripts/demo/sembrarDemo.js",
     "limpiar-demo": "node scripts/demo/limpiarDemo.js",
+    "likes-demo": "node scripts/demo/likesDemo.js",
     "test": "node --test \"tests/*.test.*\""
   },
   "dependencies": {

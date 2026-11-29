@@ -369,6 +369,26 @@ export default function PostCard({ post, onChange, onDelete }) {
     String(reply.autor?.id || "") === usuarioActualId;
 
   const [editing, setEditing] = useState(false);
+  const [avisoCompartir, setAvisoCompartir] = useState("");
+
+  // Compartir: menú del sistema en el celular; si no hay, se copia el enlace.
+  async function compartir() {
+    const enlace = `${window.location.origin}/publicaciones/${post.id}`;
+    const quien = author.nombre || author.username || "alguien";
+    const resumen = (post.texto || "").trim().slice(0, 120);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Publicación de ${quien} en KollectA`, text: resumen || "Mira esta publicación", url: enlace });
+        return;
+      }
+      await navigator.clipboard.writeText(enlace);
+      setAvisoCompartir("Enlace copiado");
+    } catch (err) {
+      if (err?.name === "AbortError") return; // canceló el menú de compartir
+      setAvisoCompartir("No se pudo copiar el enlace");
+    }
+    window.setTimeout(() => setAvisoCompartir(""), 2200);
+  }
   const [photoViewerIndex, setPhotoViewerIndex] = useState(null);
   const [texto, setTexto] = useState(post.texto || "");
   const [photos, setPhotos] = useState([]);
@@ -1979,8 +1999,8 @@ async function handleDeleteReply(comment, reply) {
           </span>
         </button>
 
-        <button type="button" className="post-action-btn">
-          <Icon name="share" size={16} /> Compartir
+        <button type="button" className="post-action-btn" onClick={compartir} aria-label="Compartir publicación">
+          <Icon name="share" size={16} /> {avisoCompartir || "Compartir"}
         </button>
       </div>
 
